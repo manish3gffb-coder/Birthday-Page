@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>A Love Story ❤️</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@300;400;600;700&family=Playfair+Display:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    height: 100vh; background: #000; font-family: 'Poppins', sans-serif;
+    color: #fff; overflow: hidden; position: relative;
+  }
+  .letterbox {
+    position: fixed; left: 0; right: 0; height: 8vh;
+    background: #000; z-index: 100; transition: height 1s ease;
+  }
+  .letterbox.top { top: 0; }
+  .letterbox.bottom { bottom: 0; }
+  body.playing .letterbox { height: 5vh; }
+
+  #grain {
+    position: fixed; inset: 0; z-index: 50; pointer-events: none; opacity: 0.08;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation: grainMove 0.5s steps(4) infinite;
+  }
+  @keyframes grainMove {
+    0% { transform: translate(0, 0); } 25% { transform: translate(-2%, 2%); }
+    50% { transform: translate(2%, -1%); } 75% { transform: translate(-1%, -2%); }
+    100% { transform: translate(1%, 1%); }
+  }
+
+  #vignette {
+    position: fixed; inset: 0; z-index: 40; pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.8) 100%);
+  }
+
+  #bgPhotos { position: fixed; inset: 0; z-index: 1; }
+  .bg-photo {
+    position: absolute; inset: 0;
+    background-size: cover; background-position: center;
+    opacity: 0; transition: opacity 2s ease;
+    filter: blur(8px) brightness(0.35) saturate(1.3);
+    transform: scale(1.1);
+  }
+  .bg-photo.active { opacity: 1; animation: kenBurns 12s ease-out forwards; }
+  @keyframes kenBurns {
+    0% { transform: scale(1.1); }
+    100% { transform: scale(1.25); }
+  }
+
+  #bgOverlay {
+    position: fixed; inset: 0; z-index: 2;
+    background: linear-gradient(135deg, rgba(20,0,30,0.7) 0%, rgba(0,0,0,0.5) 50%, rgba(40,0,20,0.7) 100%);
+    pointer-events: none;
+  }
+
+  #stage {
+    position: fixed; inset: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: center;
+    padding: 10vh 5vw;
+  }
+
+  .scene {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    padding: 12vh 5vw; text-align: center;
+    transition: opacity 1s ease;
+  }
+  .scene.active { opacity: 1; }
+
+  .scene-text {
+    font-family: 'Playfair Display', serif; font-style: italic;
+    font-size: clamp(20px, 4.5vw, 44px); line-height: 1.5; color: #fff;
+    max-width: 900px;
+    text-shadow: 0 4px 30px rgba(0,0,0,0.9), 0 0 40px rgba(255,77,166,0.3);
+    opacity: 0; transform: translateY(30px);
+  }
+  .scene.active .scene-text { animation: textIn 2s ease forwards; }
+  @keyframes textIn { to { opacity: 1; transform: translateY(0); } }
+
+  .scene-text .accent {
+    color: #ff4da6; font-weight: 700; display: inline-block;
+    animation: accentPulse 2s ease-in-out infinite;
+  }
+  @keyframes accentPulse {
+    0%,100% { filter: drop-shadow(0 0 10px rgba(255,77,166,0.5)); }
+    50% { filter: drop-shadow(0 0 25px rgba(255,77,166,1)); }
+  }
+
+  /* ===== FINAL SCENE ===== */
+  #finalScene {
+    flex-direction: column;
+    gap: 25px;
+  }
+  #finalScene .scene-text {
+    font-family: 'Great Vibes', cursive;
+    font-size: clamp(40px, 9vw, 90px); font-style: normal;
+    background: linear-gradient(90deg, #ffd700, #ff4da6, #ffd700);
+    background-size: 300% 100%;
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: titleShine 4s linear infinite;
+    filter: drop-shadow(0 0 30px rgba(255,100,200,0.7));
+    line-height: 1.1;
+  }
+  @keyframes titleShine { to { background-position: 300% 0; } }
+
+  /* Credit — 7s fade in/out */
+  #finalScene .credit {
+    font-family: 'Poppins', sans-serif;
+    font-size: clamp(12px, 2.5vw, 16px);
+    letter-spacing: 6px; text-transform: uppercase;
+    color: rgba(255,210,240,0.95);
+    -webkit-text-fill-color: rgba(255,210,240,0.95);
+    text-shadow: 0 0 20px rgba(255, 77, 166, 0.6);
+    text-align: center;
+    opacity: 0;
+    animation: creditFadeInOut 7s ease forwards;
+  }
+  @keyframes creditFadeInOut {
+    0% { opacity: 0; transform: translateY(10px); }
+    15% { opacity: 1; transform: translateY(0); }
+    80% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-10px); }
+  }
+
+  #startScreen {
+    position: fixed; inset: 0; z-index: 200; background: #000;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    transition: opacity 1.2s ease; cursor: pointer;
+  }
+  #startScreen.hidden { opacity: 0; pointer-events: none; }
+  #startScreen .reel-icon {
+    font-size: 60px; animation: reelSpin 4s linear infinite;
+    margin-bottom: 30px;
+    filter: drop-shadow(0 0 20px rgba(255,77,166,0.6));
+  }
+  @keyframes reelSpin { to { transform: rotate(360deg); } }
+  #startScreen h1 {
+    font-family: 'Great Vibes', cursive;
+    font-size: clamp(38px, 8vw, 70px);
+    background: linear-gradient(90deg, #ffd700, #ff4da6, #ffd700);
+    background-size: 300% 100%;
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: titleShine 4s linear infinite; margin-bottom: 10px;
+  }
+  #startScreen .sub {
+    font-size: 13px; letter-spacing: 6px; text-transform: uppercase;
+    color: rgba(255,210,240,0.7); margin-bottom: 40px;
+  }
+  #startScreen .play-btn {
+    padding: 14px 40px; border: 2px solid #ff4da6; background: transparent;
+    color: #ff4da6; font-family: 'Poppins', sans-serif; font-size: 14px;
+    letter-spacing: 4px; text-transform: uppercase; border-radius: 50px;
+    cursor: pointer; transition: all 0.3s ease;
+    animation: playBtnPulse 2s ease-in-out infinite;
+  }
+  @keyframes playBtnPulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(255,77,166,0.7); }
+    50% { box-shadow: 0 0 0 15px rgba(255,77,166,0); }
+  }
+  #startScreen .play-btn:hover { background: #ff4da6; color: #000; }
+
+  #skipBtn {
+    position: fixed; top: calc(8vh + 15px); right: 20px; z-index: 150;
+    padding: 8px 18px; border: 1px solid rgba(255,255,255,0.3);
+    background: rgba(0,0,0,0.5); color: rgba(255,255,255,0.8);
+    font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+    border-radius: 20px; cursor: pointer; backdrop-filter: blur(10px);
+    opacity: 0; pointer-events: none; transition: all 0.3s ease;
+  }
+  #skipBtn.show { opacity: 1; pointer-events: auto; }
+  #skipBtn:hover { background: rgba(255,77,166,0.3); border-color: #ff4da6; }
+
+  #endButtons {
+    position: fixed; bottom: calc(8vh + 30px); left: 50%;
+    transform: translateX(-50%); z-index: 150;
+    display: flex; flex-direction: column; align-items: center;
+    gap: 16px; opacity: 0; pointer-events: none; transition: all 0.5s ease;
+  }
+  #endButtons.show { opacity: 1; pointer-events: auto; }
+
+  #replayBtn {
+    padding: 12px 36px; border: 2px solid #ff4da6;
+    background: rgba(255,77,166,0.15); color: #ff4da6;
+    font-family: 'Poppins', sans-serif; font-size: 13px;
+    letter-spacing: 4px; text-transform: uppercase; border-radius: 50px;
+    cursor: pointer; backdrop-filter: blur(10px); transition: all 0.3s ease;
+  }
+  #replayBtn:hover { background: #ff4da6; color: #000; }
+
+  #giftBtn {
+    padding: 14px 40px; border: 2px solid #ffd700;
+    background: linear-gradient(135deg, rgba(255,215,0,0.2), rgba(255,77,166,0.2));
+    color: #ffd700; font-family: 'Poppins', sans-serif; font-size: 14px;
+    letter-spacing: 3px; text-transform: uppercase; border-radius: 50px;
+    cursor: pointer; backdrop-filter: blur(10px);
+    box-shadow: 0 0 25px rgba(255,215,0,0.4);
+    animation: giftGlow 2s ease-in-out infinite;
+    transition: all 0.3s ease;
+  }
+  @keyframes giftGlow {
+    0%,100% { box-shadow: 0 0 20px rgba(255,215,0,0.4), 0 0 40px rgba(255,77,166,0.2); transform: scale(1); }
+    50% { box-shadow: 0 0 35px rgba(255,215,0,0.8), 0 0 60px rgba(255,77,166,0.4); transform: scale(1.04); }
+  }
+  #giftBtn:hover {
+    background: linear-gradient(135deg, #ffd700, #ff4da6);
+    color: #000; transform: scale(1.08);
+  }
+
+  #progress {
+    position: fixed; bottom: 8vh; left: 0; height: 2px;
+    background: linear-gradient(90deg, #ff4da6, #ffd700);
+    z-index: 150; width: 0%;
+    box-shadow: 0 0 10px #ff4da6;
+  }
+
+  .cinema-heart {
+    position: fixed; font-size: 20px; pointer-events: none;
+    z-index: 30; animation: cinemaHeartFloat 8s linear forwards; opacity: 0;
+  }
+  @keyframes cinemaHeartFloat {
+    0% { opacity: 0; transform: translateY(0) rotate(0deg) scale(0.5); }
+    10% { opacity: 0.8; }
+    90% { opacity: 0.6; }
+    100% { opacity: 0; transform: translateY(-100vh) rotate(360deg) scale(1.2); }
+  }
+</style>
+</head>
+<body>
+
+<div id="bgPhotos"></div>
+<div id="bgOverlay"></div>
+<div id="grain"></div>
+<div id="vignette"></div>
+<div class="letterbox top"></div>
+<div class="letterbox bottom"></div>
+
+<div id="stage">
+  <div class="scene" data-scene="0">
+    <div class="scene-text">Ek ladki thi jhant bhar ki...💕<br><span class="accent">jisne ek 999+ Iq wale ladke ko apne jaal me fasa li🐮.</span></div>
+  </div>
+  <div class="scene" data-scene="1">
+    <div class="scene-text">Fir na jaane kaise, na jaane kab🫠...<br><span class="accent">tumse me atteched ho gaya👉👈.</span></div>
+  </div>
+  <div class="scene" data-scene="2">
+    <div class="scene-text">Bich me bahut se ups and down aaye🐢.<br><span class="accent">sabko dono sath milke handel kiye.</span></div>
+  </div>
+  <div class="scene" data-scene="3">
+    <div class="scene-text">Hamari pehli mulakat me....<br>mein khub lada usse<br><span class="accent">par wo sant rahi samjhi mera gussa or chli gyi(mene bhaga diya🤧)</span></div>
+  </div>
+  <div class="scene" data-scene="4">
+    <div class="scene-text">Aaj tumhara din hai...<br><span class="accent">aur main chahta hoon ke tum</span><br>hamesha muskurati raho.</div>
+  </div>
+  <div class="scene" data-scene="5" id="finalScene">
+    <div class="scene-text">Happy Birthday, Boni</div>
+    <div class="credit">— From Raghav, With All My Heart —</div>
+  </div>
+</div>
+
+<button id="skipBtn">Skip ▶▶</button>
+
+<div id="endButtons">
+  <button id="replayBtn">↻ Watch Again</button>
+  <button id="giftBtn">🎁 Ek aur gift hai tumhare liye</button>
+</div>
+
+<div id="progress"></div>
+
+<div id="startScreen">
+  <div class="reel-icon">🎞️</div>
+  <h1>A Love Story</h1>
+  <div class="sub">Raghav ❤️ Boni</div>
+  <button class="play-btn" id="playBtn">▶ Play</button>
+</div>
+
+<!-- ===== AUDIO ===== -->
+<script>
+  const MY_SONG = 'song.mp3';
+
+  (function() {
+    var audioEl = new Audio();
+    audioEl.preload = 'auto';
+    audioEl.loop = true;
+    audioEl.volume = 0.55;
+    audioEl.setAttribute('playsinline', '');
+
+    var songAvailable = false;
+    var synthStarted = false;
+
+    audioEl.addEventListener('loadedmetadata', function() {
+      songAvailable = true;
+      console.log('✅ Song loaded:', MY_SONG);
+    });
+    audioEl.addEventListener('canplay', function() { songAvailable = true; });
+    audioEl.addEventListener('error', function() {
+      console.warn('⚠️ song.mp3 not found — synth fallback ready');
+      songAvailable = false;
+    });
+
+    audioEl.src = MY_SONG;
+
+    // Synth fallback
+    var synthCtx = null, masterGain = null, synthOn = false;
+    var schedulerId = null, nextNoteTime = 0, melodyIndex = 0;
+    var BPM = 65, BEAT = 60 / BPM;
+    var F = { A3:220, C4:261.63, D4:293.66, E4:329.63, F4:349.23, G4:392.00, A4:440.00, B4:493.88, C5:523.25, D5:587.33, E5:659.25, F5:698.46, G5:783.99, A5:880 };
+    var melody = [
+      ['A4',2],['C5',2],['E5',2],['D5',2],
+      ['C5',2],['A4',2],['G4',2],['A4',2],
+      ['F4',2],['A4',2],['C5',2],['B4',2],
+      ['A4',2],['G4',2],['A4',4],
+      [null, 2]
+    ];
+    function ensureCtx() {
+      if (!synthCtx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        synthCtx = new AC();
+        masterGain = synthCtx.createGain();
+        masterGain.gain.value = 0.22;
+        masterGain.connect(synthCtx.destination);
+      }
+      if (synthCtx.state === 'suspended') synthCtx.resume();
+      return true;
+    }
+    function playTone(freq, time, dur) {
+      for (var k = 0; k < 3; k++) {
+        var osc = synthCtx.createOscillator();
+        var g = synthCtx.createGain();
+        osc.type = k === 0 ? 'sine' : (k === 1 ? 'triangle' : 'sine');
+        osc.frequency.value = freq * (k === 2 ? 2 : 1);
+        var peak = k === 0 ? 0.15 : (k === 1 ? 0.06 : 0.04);
+        g.gain.setValueAtTime(0.0001, time);
+        g.gain.exponentialRampToValueAtTime(peak, time + 0.15);
+        g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+        osc.connect(g); g.connect(masterGain);
+        osc.start(time); osc.stop(time + dur + 0.2);
+      }
+    }
+    function schedulerTick() {
+      if (!synthOn || !synthCtx) return;
+      while (nextNoteTime < synthCtx.currentTime + 0.5) {
+        var step = melody[melodyIndex];
+        if (step[0]) playTone(F[step[0]], nextNoteTime, step[1] * BEAT * 0.95);
+        nextNoteTime += step[1] * BEAT;
+        melodyIndex = (melodyIndex + 1) % melody.length;
+      }
+    }
+    function startSynth() {
+      if (!ensureCtx()) return;
+      if (synthOn) return;
+      synthOn = true;
+      nextNoteTime = synthCtx.currentTime + 0.1;
+      melodyIndex = 0;
+      if (masterGain) masterGain.gain.value = 0.22;
+      if (!schedulerId) schedulerId = setInterval(schedulerTick, 100);
+    }
+
+    // START MUSIC (sirf Play click pe)
+    window.__startMusic = function() {
+      if (songAvailable) {
+        audioEl.currentTime = 0;
+        audioEl.play().then(function() {
+          console.log('🎵 Song playing from start');
+        }).catch(function() {
+          if (!synthOn) startSynth();
+        });
+      } else {
+        if (!synthOn) startSynth();
+      }
+    };
+
+    // STOP MUSIC (Skip ya end pe)
+    window.__stopMusic = function() {
+      if (!audioEl.paused) {
+        audioEl.pause();
+        audioEl.currentTime = 0;
+      }
+      if (synthOn) {
+        synthOn = false;
+        if (schedulerId) { clearInterval(schedulerId); schedulerId = null; }
+        if (synthCtx && masterGain) {
+          masterGain.gain.exponentialRampToValueAtTime(0.0001, synthCtx.currentTime + 0.3);
+        }
+      }
+      console.log('🔇 Music stopped');
+    };
+  })();
+</script>
+
+<!-- ===== CINEMATIC SEQUENCE ===== -->
+<script>
+  const PHOTO_FOLDER = 'photos2/';
+  const PHOTO_COUNT = 6;
+
+  const FALLBACK_GRADIENTS = [
+    'linear-gradient(135deg, #2a0845, #6441a5, #ff4da6)',
+    'linear-gradient(135deg, #1a0033, #4a0e4e, #ff8fab)',
+    'linear-gradient(135deg, #0f0524, #3d1e6d, #c471ed)',
+    'linear-gradient(135deg, #2b0a1f, #6b1d5e, #ff4da6)',
+    'linear-gradient(135deg, #1a0a2e, #4a1a6b, #ffb3d9)',
+    'linear-gradient(135deg, #20002c, #8a2b8f, #ffd700)'
+  ];
+
+  const bgPhotos = document.getElementById('bgPhotos');
+  const bgEls = [];
+
+  for (let i = 0; i < PHOTO_COUNT; i++) {
+    const el = document.createElement('div');
+    el.className = 'bg-photo';
+    el.style.background = FALLBACK_GRADIENTS[i];
+    const img = new Image();
+    img.onload = function() {
+      el.style.backgroundImage = `url('${PHOTO_FOLDER}${i + 1}.jpeg')`;
+      el.style.backgroundSize = 'cover';
+      el.style.backgroundPosition = 'center';
+    };
+    img.onerror = function() {
+      console.warn(`⚠️ photo ${i + 1}.jpeg not found — gradient used`);
+    };
+    img.src = `${PHOTO_FOLDER}${i + 1}.jpeg`;
+    bgPhotos.appendChild(el);
+    bgEls.push(el);
+  }
+
+  const scenes = document.querySelectorAll('.scene');
+  const startScreen = document.getElementById('startScreen');
+  const playBtn = document.getElementById('playBtn');
+  const skipBtn = document.getElementById('skipBtn');
+  const replayBtn = document.getElementById('replayBtn');
+  const giftBtn = document.getElementById('giftBtn');
+  const endButtons = document.getElementById('endButtons');
+  const progress = document.getElementById('progress');
+  const creditEl = document.querySelector('#finalScene .credit');
+
+  const SCENE_DURATIONS = [7000, 7000, 7000, 8000, 8000, 7000];
+  let sequenceTimeout = null;
+  let progressInterval = null;
+  let totalDuration = SCENE_DURATIONS.reduce((a, b) => a + b, 0);
+  let isPlaying = false;
+
+  // ✅ FIX: Constant speed progress — story shuru hone ka time yaad rakho
+  let storyStartTime = 0;
+
+  function showScene(index) {
+    scenes.forEach(s => s.classList.remove('active'));
+    bgEls.forEach(b => b.classList.remove('active'));
+    if (index < 0 || index >= scenes.length) return;
+    scenes[index].classList.add('active');
+    if (bgEls[index]) bgEls[index].classList.add('active');
+    progress.style.width = '0%';
+
+    if (index === 5 && creditEl) {
+      creditEl.style.animation = 'none';
+      void creditEl.offsetWidth;
+      creditEl.style.animation = '';
+    }
+  }
+
+  function startSequence() {
+    if (isPlaying) return;
+    isPlaying = true;
+    document.body.classList.add('playing');
+    startScreen.classList.add('hidden');
+    skipBtn.classList.add('show');
+    endButtons.classList.remove('show');
+
+    if (window.__startMusic) window.__startMusic();
+
+    playScene(0);
+  }
+
+  function playScene(index) {
+    if (!isPlaying) return;
+    if (index >= scenes.length) { endSequence(); return; }
+    showScene(index);
+    // Pehle scene pe storyStartTime set karo
+    if (index === 0) storyStartTime = performance.now();
+
+    const dur = SCENE_DURATIONS[index];
+    sequenceTimeout = setTimeout(() => {
+      if (index + 1 < scenes.length) playScene(index + 1);
+      else endSequence();
+    }, dur);
+  }
+
+  // ✅ Progress bar ko constant speed se badhao — independent of scene
+  progressInterval = setInterval(() => {
+    if (!isPlaying) return;
+    const elapsed = performance.now() - storyStartTime;
+    const percent = Math.min((elapsed / totalDuration) * 100, 100);
+    progress.style.width = percent + '%';
+  }, 50);
+
+  function endSequence() {
+    // Video khatam → music band
+    if (window.__stopMusic) window.__stopMusic();
+
+    isPlaying = false;
+    clearTimeout(sequenceTimeout);
+    progress.style.width = '100%';
+    skipBtn.classList.remove('show');
+    endButtons.classList.add('show');
+  }
+
+  function skipToEnd() {
+    // Skip dabate hi music band
+    if (window.__stopMusic) window.__stopMusic();
+
+    clearTimeout(sequenceTimeout);
+    scenes.forEach(s => s.classList.remove('active'));
+    bgEls.forEach(b => b.classList.remove('active'));
+    scenes[scenes.length - 1].classList.add('active');
+    bgEls[bgEls.length - 1].classList.add('active');
+
+    if (creditEl) {
+      creditEl.style.animation = 'none';
+      void creditEl.offsetWidth;
+      creditEl.style.animation = '';
+    }
+
+    endSequence();
+  }
+
+  function resetSequence() {
+    clearTimeout(sequenceTimeout);
+    isPlaying = false;
+    scenes.forEach(s => s.classList.remove('active'));
+    bgEls.forEach(b => b.classList.remove('active'));
+    progress.style.width = '0%';
+    endButtons.classList.remove('show');
+    skipBtn.classList.remove('show');
+    startScreen.classList.remove('hidden');
+    document.body.classList.remove('playing');
+
+    if (creditEl) {
+      creditEl.style.animation = 'none';
+      void creditEl.offsetWidth;
+      creditEl.style.animation = '';
+    }
+  }
+
+  function spawnCinemaHeart() {
+    const h = document.createElement('div');
+    h.className = 'cinema-heart';
+    h.textContent = ['❤️', '💕', '💖', '✨', '💗'][Math.floor(Math.random() * 5)];
+    h.style.left = (5 + Math.random() * 90) + '%';
+    h.style.bottom = '-30px';
+    h.style.fontSize = (14 + Math.random() * 20) + 'px';
+    h.style.animationDuration = (6 + Math.random() * 4) + 's';
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(), 11000);
+  }
+
+  const GIFT_PAGE_URL = 'galaxy.html';
+  giftBtn.addEventListener('click', function() {
+    window.location.href = GIFT_PAGE_URL;
+  });
+
+  playBtn.addEventListener('click', startSequence);
+  startScreen.addEventListener('click', (e) => {
+    if (e.target === startScreen || e.target.classList.contains('sub') || e.target.tagName === 'H1' || e.target.classList.contains('reel-icon')) {
+      startSequence();
+    }
+  });
+  skipBtn.addEventListener('click', skipToEnd);
+  replayBtn.addEventListener('click', resetSequence);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (!isPlaying && !startScreen.classList.contains('hidden')) startSequence();
+      else if (!isPlaying) resetSequence();
+    }
+  });
+</script>
+</body>
+</html>

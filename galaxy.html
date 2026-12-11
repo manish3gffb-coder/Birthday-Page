@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Happy Birthday Boni ❤️</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body { 
+    height: 100%; background: #020005; font-family: 'Poppins', sans-serif; 
+    color: #fff; overflow: hidden;
+  }
+  #scene { position: fixed; inset: 0; z-index: 0; cursor: crosshair; }
+  #scene canvas { display: block; }
+
+  #hud {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 5;
+    padding: 30px 20px 0; text-align: center; pointer-events: none;
+    opacity: 0; transform: translateY(-20px); transition: opacity 2s ease, transform 2s ease;
+  }
+  #hud.show { opacity: 1; transform: translateY(0); }
+  #hud h1 {
+    font-family: 'Great Vibes', cursive; font-size: clamp(34px, 7vw, 64px); line-height: 1.1;
+    background: linear-gradient(90deg, #ff9a9e, #fecfef, #a18cd1, #ff9a9e);
+    background-size: 300% 100%; -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 20px rgba(255, 100, 200, 0.6));
+    animation: shine 5s linear infinite;
+  }
+  @keyframes shine { to { background-position: 300% 0; } }
+  #hud p {
+    margin-top: 8px; font-size: clamp(12px, 2.5vw, 16px); letter-spacing: 3px;
+    text-transform: uppercase; color: rgba(255, 210, 240, 0.7);
+  }
+</style>
+</head>
+<body>
+
+<div id="scene"></div>
+
+<div id="hud">
+  <h1>Happy Birthday Boni ❤️</h1>
+  <p>From Raghav · With Love</p>
+</div>
+
+<!-- ===== MUSIC: Refresh / Back / Link click pe SHURU SE bajega ===== -->
+<script>
+  const MY_SONG = 'song.mp3';
+
+  (function() {
+    var audioEl = new Audio();
+    audioEl.preload = 'auto';
+    audioEl.loop = true;
+    audioEl.volume = 0.7;
+    audioEl.setAttribute('playsinline', '');
+
+    var songAvailable = false;
+    var synthStarted = false;
+    var unlocked = false;
+    var hasPlayedThisLoad = false;
+
+    // === Song load ===
+    audioEl.addEventListener('loadedmetadata', function() {
+      songAvailable = true;
+      console.log('✅ Song loaded:', MY_SONG);
+    });
+    audioEl.addEventListener('canplay', function() {
+      songAvailable = true;
+      attemptPlay();
+    });
+    audioEl.addEventListener('error', function() {
+      console.warn('⚠️ song.mp3 not found — synth fallback ready');
+      songAvailable = false;
+      if (!synthStarted) { synthStarted = true; startSynth(); }
+    });
+
+    audioEl.src = MY_SONG;
+
+    // === RESTART FROM 0 — hamesha shuru se ===
+    function restartFromBeginning() {
+      if (!songAvailable) return;
+      try {
+        audioEl.currentTime = 0;
+      } catch(e) {}
+      var p = audioEl.play();
+      if (p && p.catch) {
+        p.then(function() {
+          console.log('🎵 Song playing from start');
+          unlocked = true;
+          hasPlayedThisLoad = true;
+          removeListeners();
+        }).catch(function(err) {
+          console.log('🔒 Play blocked, wait for interaction:', err.name);
+        });
+      }
+    }
+
+    // === Autoplay attempt on load ===
+    function attemptPlay() {
+      if (!songAvailable) return;
+      if (hasPlayedThisLoad) return;
+      restartFromBeginning();
+    }
+
+    setTimeout(attemptPlay, 300);
+    setTimeout(attemptPlay, 1500);
+
+    // === BACK / FORWARD CACHE se aane par bhi restart ===
+    window.addEventListener('pageshow', function(e) {
+      // e.persisted = true matlab back/forward cache se aaya
+      if (e.persisted || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') {
+        console.log('🔄 Page restored from cache — restarting song');
+        if (audioEl.paused || audioEl.currentTime > 1) {
+          restartFromBeginning();
+        }
+      }
+    });
+
+    // === TAB wapas active hone par (agar song band ho gaya tha) ===
+    document.addEventListener('visibilitychange', function() {
+      if (!document.hidden && audioEl.paused && songAvailable) {
+        restartFromBeginning();
+      }
+    });
+
+    // === SYNTH FALLBACK ===
+    var synthCtx = null, masterGain = null, synthOn = false;
+    var schedulerId = null, nextNoteTime = 0, melodyIndex = 0;
+    var BPM = 90, BEAT = 60 / BPM;
+    var F = { G4: 392.00, A4: 440.00, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99 };
+    var melody = [
+      ['G4',0.75],['G4',0.25],['A4',1],['G4',1],['C5',1],['B4',2],
+      ['G4',0.75],['G4',0.25],['A4',1],['G4',1],['D5',1],['C5',2],
+      ['G4',0.75],['G4',0.25],['G5',1],['E5',1],['C5',1],['B4',1],['A4',2],
+      ['F5',0.75],['F5',0.25],['E5',1],['C5',1],['D5',1],['C5',2.5],
+      [null, 1.5]
+    ];
+    function ensureCtx() {
+      if (!synthCtx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        synthCtx = new AC();
+        masterGain = synthCtx.createGain();
+        masterGain.gain.value = 0.35;
+        masterGain.connect(synthCtx.destination);
+      }
+      if (synthCtx.state === 'suspended') synthCtx.resume();
+      return true;
+    }
+    function playTone(freq, time, dur) {
+      var o1 = synthCtx.createOscillator(), o2 = synthCtx.createOscillator();
+      var g = synthCtx.createGain(), g2 = synthCtx.createGain();
+      o1.type = 'sine'; o1.frequency.value = freq;
+      o2.type = 'triangle'; o2.frequency.value = freq * 2;
+      g2.gain.value = 0.08;
+      o2.connect(g2); g2.connect(g); o1.connect(g); g.connect(masterGain);
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.exponentialRampToValueAtTime(0.2, time + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+      o1.start(time); o1.stop(time + dur + 0.1);
+      o2.start(time); o2.stop(time + dur + 0.1);
+    }
+    function schedulerTick() {
+      if (!synthOn || !synthCtx) return;
+      while (nextNoteTime < synthCtx.currentTime + 0.5) {
+        var step = melody[melodyIndex];
+        if (step[0]) playTone(F[step[0]], nextNoteTime, step[1] * BEAT * 0.9);
+        nextNoteTime += step[1] * BEAT;
+        melodyIndex = (melodyIndex + 1) % melody.length;
+      }
+    }
+    function startSynth() {
+      if (!ensureCtx()) return;
+      if (synthOn) return;
+      synthOn = true;
+      nextNoteTime = synthCtx.currentTime + 0.1;
+      melodyIndex = 0;
+      if (!schedulerId) schedulerId = setInterval(schedulerTick, 100);
+    }
+
+    // === UNLOCK on first interaction (agar autoplay block ho) ===
+    function unlockAndPlay() {
+      if (synthCtx && synthCtx.state === 'suspended') synthCtx.resume();
+
+      if (songAvailable) {
+        restartFromBeginning(); // shuru se
+      } else {
+        if (!synthOn) { synthStarted = true; startSynth(); }
+        removeListeners();
+      }
+    }
+
+    var evList = ['click', 'touchstart', 'touchend', 'mousedown', 'pointerdown', 'keydown', 'scroll'];
+    function removeListeners() {
+      evList.forEach(function(e) {
+        document.removeEventListener(e, unlockAndPlay, true);
+        window.removeEventListener(e, unlockAndPlay, true);
+      });
+    }
+    evList.forEach(function(e) {
+      document.addEventListener(e, unlockAndPlay, { capture: true, passive: true });
+      window.addEventListener(e, unlockAndPlay, { capture: true, passive: true });
+    });
+
+    var moveThrottle = null;
+    document.addEventListener('mousemove', function() {
+      if (unlocked || synthOn) return;
+      if (moveThrottle) return;
+      moveThrottle = setTimeout(function() { moveThrottle = null; }, 500);
+      unlockAndPlay();
+    }, { passive: true });
+  })();
+</script>
+
+<!-- ===== 3D SCENE ===== -->
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x020005, 0.002);
+
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 1000);
+camera.position.set(0, 0, 45);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.getElementById('scene').appendChild(renderer.domElement);
+
+setTimeout(() => {
+  document.getElementById('hud').classList.add('show');
+}, 1500);
+
+function getParticleTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+  const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gradient.addColorStop(0, 'rgba(255,255,255,1)');
+  gradient.addColorStop(0.5, 'rgba(255,255,255,0.5)');
+  gradient.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+const particleTexture = getParticleTexture();
+
+// Galaxy
+const galaxyCount = 3000;
+const galaxyGeo = new THREE.BufferGeometry();
+const galaxyPos = new Float32Array(galaxyCount * 3);
+const galaxyColors = new Float32Array(galaxyCount * 3);
+const color = new THREE.Color();
+
+for (let i = 0; i < galaxyCount; i++) {
+  galaxyPos[i*3] = (Math.random() - 0.5) * 200;
+  galaxyPos[i*3+1] = (Math.random() - 0.5) * 200;
+  galaxyPos[i*3+2] = (Math.random() - 0.5) * 200;
+  color.setHSL(Math.random() * 0.2 + 0.8, 0.9, 0.6);
+  galaxyColors[i*3] = color.r;
+  galaxyColors[i*3+1] = color.g;
+  galaxyColors[i*3+2] = color.b;
+}
+galaxyGeo.setAttribute('position', new THREE.BufferAttribute(galaxyPos, 3));
+galaxyGeo.setAttribute('color', new THREE.BufferAttribute(galaxyColors, 3));
+
+const galaxyMat = new THREE.PointsMaterial({
+  size: 0.8, map: particleTexture, vertexColors: true,
+  transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending
+});
+const galaxyParticles = new THREE.Points(galaxyGeo, galaxyMat);
+scene.add(galaxyParticles);
+
+// HEART — original pink
+const heartCount = 4000;
+const heartGeo = new THREE.BufferGeometry();
+const heartPos = new Float32Array(heartCount * 3);
+const heartTargets = [];
+
+for (let i = 0; i < heartCount; i++) {
+  let t = Math.random() * Math.PI * 2;
+  let x = 16 * Math.pow(Math.sin(t), 3);
+  let y = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+  let z = (Math.random() - 0.5) * 5;
+
+  let scale = 1 + (Math.random() - 0.5) * 0.15;
+  x *= scale; y *= scale;
+
+  heartTargets.push(new THREE.Vector3(x, y, z));
+
+  heartPos[i*3] = (Math.random() - 0.5) * 200;
+  heartPos[i*3+1] = (Math.random() - 0.5) * 200;
+  heartPos[i*3+2] = (Math.random() - 0.5) * 200;
+}
+
+heartGeo.setAttribute('position', new THREE.BufferAttribute(heartPos, 3));
+
+const heartMat = new THREE.PointsMaterial({
+  size: 1.2, map: particleTexture, color: 0xff4da6,
+  transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending
+});
+const heartParticles = new THREE.Points(heartGeo, heartMat);
+scene.add(heartParticles);
+
+// Photos
+const photoGroup = new THREE.Group();
+scene.add(photoGroup);
+
+const PHOTO_FOLDER = 'photos/';
+const PHOTO_COUNT = 40;
+const PHOTO_EXT = 'jpeg';
+const photoPath = i => `${PHOTO_FOLDER}${i}.${PHOTO_EXT}`;
+
+const loader = new THREE.TextureLoader();
+const photoNodes = [];
+
+function fallbackTexture(index) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  const hue = (index * 40) % 360;
+  ctx.fillStyle = `hsl(${hue}, 80%, 50%)`;
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 80px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('❤️', 256, 300);
+  return new THREE.CanvasTexture(c);
+}
+
+for (let i = 0; i < PHOTO_COUNT; i++) {
+  const angle = (i / PHOTO_COUNT) * Math.PI * 2;
+  const radius = 25;
+  const x = Math.cos(angle) * radius;
+  const z = Math.sin(angle) * radius;
+  const y = Math.sin(angle * 3) * 5;
+
+  const group = new THREE.Group();
+  group.position.set(x, y, z);
+  group.lookAt(0, 0, 0);
+
+  const frame = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.5, 3.5),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.2 })
+  );
+  frame.position.z = -0.1;
+  group.add(frame);
+
+  const mat = new THREE.MeshBasicMaterial({ map: fallbackTexture(i), side: THREE.DoubleSide, transparent: true });
+  const photo = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), mat);
+  group.add(photo);
+
+  loader.load(photoPath(i + 1), tex => { tex.colorSpace = THREE.SRGBColorSpace; mat.map = tex; mat.needsUpdate = true; }, undefined, () => {});
+
+  photoGroup.add(group);
+  photoNodes.push({ group, baseY: y });
+}
+
+const mouse = new THREE.Vector2(0, 0);
+const targetMouse = new THREE.Vector2(0, 0);
+
+window.addEventListener('mousemove', (e) => {
+  targetMouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+  targetMouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+});
+
+window.addEventListener('touchmove', (e) => {
+  if(e.touches.length) {
+    targetMouse.x = (e.touches[0].clientX / window.innerWidth) * 2 - 1;
+    targetMouse.y = -(e.touches[0].clientY / window.innerHeight) * 2 + 1;
+  }
+}, { passive: true });
+
+let time = 0;
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.1);
+  time += dt;
+
+  mouse.x += (targetMouse.x - mouse.x) * 0.05;
+  mouse.y += (targetMouse.y - mouse.y) * 0.05;
+
+  galaxyParticles.rotation.y = time * 0.05;
+  galaxyParticles.rotation.x = mouse.y * 0.1;
+
+  const positions = heartGeo.attributes.position.array;
+  let formationSpeed = Math.min(time * 0.5, 1);
+
+  for (let i = 0; i < heartCount; i++) {
+    let target = heartTargets[i];
+    positions[i*3] += (target.x - positions[i*3]) * 0.05 * formationSpeed;
+    positions[i*3+1] += (target.y - positions[i*3+1]) * 0.05 * formationSpeed;
+    positions[i*3+2] += (target.z - positions[i*3+2]) * 0.05 * formationSpeed;
+
+    let breath = Math.sin(time * 2 + i) * 0.05;
+    positions[i*3] += target.x * breath * 0.1;
+    positions[i*3+1] += target.y * breath * 0.1;
+  }
+  heartGeo.attributes.position.needsUpdate = true;
+
+  heartParticles.rotation.y = mouse.x * 0.5;
+  heartParticles.rotation.x = -mouse.y * 0.3;
+
+  photoGroup.rotation.y = time * 0.1;
+  photoNodes.forEach((node, i) => {
+    node.group.position.y = node.baseY + Math.sin(time * 2 + i) * 0.5;
+    node.group.lookAt(camera.position.x * 0.5, camera.position.y * 0.5, camera.position.z * 0.5);
+  });
+
+  camera.position.x += (mouse.x * 10 - camera.position.x) * 0.02;
+  camera.position.y += (mouse.y * 10 - camera.position.y) * 0.02;
+  camera.lookAt(0, 0, 0);
+
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+animate();
+</script>
+</body>
+</html>
